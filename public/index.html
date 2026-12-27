@@ -58,7 +58,7 @@ button{min-height:40px;cursor:pointer}
 .goal-toast .gt-who{font-size:13px;font-weight:800;color:#ffe9ad;white-space:pre-line;line-height:1.35}
 .scene-fade{position:absolute;inset:0;z-index:15;background:radial-gradient(circle at 50% 42%,#fff3d6,#e8b4a0 70%,#a80f16);opacity:0;pointer-events:none;transition:opacity .32s ease}
 .scene-fade.on{opacity:1}
-.errbox{position:absolute;z-index:60;left:10px;right:10px;top:10px;background:#7f1d1d;color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700;display:none}
+.errbox{position:absolute;z-index:80;left:10px;right:10px;top:10px;background:#7f1d1d;color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700;display:none}
 
 .loading{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(180deg,#79c7f2 0%,#a8dcf7 45%,#27a34a 46%,#1f9440 100%);transition:opacity .45s}
 .loading.done{opacity:0;pointer-events:none}
@@ -256,33 +256,56 @@ window.__akademiSound={ctx:null,on:true,unlocked:false,gesture:false,songFailed:
     unlock(false,false);
   },900);
 })();
+window.__akademiStage="menyiapkan halaman";
+window.__akademiFail=function(msg){
+  var l=document.getElementById("loading");
+  if(l&&!window.__akademiReady){l.classList.add("stuck");
+    document.getElementById("loadingText").textContent=msg;}
+  var e=document.getElementById("errbox");
+  if(e){e.style.display="block";e.textContent=msg;}
+};
 setTimeout(function(){
-  if(!window.__akademiReady){
-    var l=document.getElementById("loading");
-    if(l){l.classList.add("stuck");
-      document.getElementById("loadingText").textContent="Muatnya lama banget. Cek koneksi lalu coba lagi ya wok.";}
+  if(!window.__akademiReady&&!window.__akademiError){
+    window.__akademiFail("Muatnya lama banget, berhenti di tahap: "+window.__akademiStage+". Tekan coba lagi ya wok.");
   }
-},12000);
+},20000);
 </script>
-<script src="assets/game.js?v=3"></script>
 <script>
-/* Muat mesin 3D belakangan supaya halaman langsung kebuka dulu di HP */
+/* Muat game.js + mesin 3D paralel supaya cepat; error apa pun
+   ditampilkan jelas di overlay, tidak ditelan diam-diam. */
 (function(){
-  var started=false;
-  function start(){if(started)return;started=true;try{window.__startAkademi()}catch(e){}}
-  function load(){
-    var sc=document.createElement("script");
-    sc.src="assets/three.min.js?v=2";sc.async=true;
-    sc.onload=start;
-    sc.onerror=function(){
-      if(!load.retried){load.retried=true;setTimeout(load,1200);return}
-      var l=document.getElementById("loading");
-      if(l){l.classList.add("stuck");
-        document.getElementById("loadingText").textContent="Mesin 3D gagal dimuat. Cek koneksi lalu tekan coba lagi ya wok.";}
-    };
-    document.body.appendChild(sc);
+  var need=2,started=false;
+  function start(){
+    if(started||--need>0)return;started=true;
+    window.__akademiStage="membangun lapangan 3D";
+    var lt=document.getElementById("loadingText");
+    if(lt)lt.textContent="Membangun lapangan…";
+    try{window.__startAkademi()}
+    catch(e){
+      window.__akademiError=e;
+      var m=(e&&e.message)||String(e);
+      window.__akademiFail(/webgl/i.test(m)
+        ?"WebGL tidak tersedia di browser ini, game 3D tidak bisa tampil wok. ("+m+")"
+        :"Game gagal mulai: "+m+" — tekan coba lagi ya wok.");
+    }
   }
-  load(); /* langsung, jangan tunggu window load (bisa ketahan aset lain di LIVE Studio) */
+  function load(src,label){
+    var retried=false;
+    (function attempt(){
+      var sc=document.createElement("script");
+      sc.src=src;sc.async=true;
+      sc.onload=start;
+      sc.onerror=function(){
+        if(!retried){retried=true;setTimeout(attempt,1200);return}
+        window.__akademiError=new Error(label+" gagal dimuat");
+        window.__akademiFail(label+" gagal dimuat. Cek koneksi lalu tekan coba lagi ya wok.");
+      };
+      document.body.appendChild(sc);
+    })();
+  }
+  window.__akademiStage="memuat mesin 3D";
+  load("assets/three.min.js?v=2","Mesin 3D");
+  load("assets/game.js?v=4","Game");
 })();
 </script>
 <script>
