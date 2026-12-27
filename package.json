@@ -1,0 +1,10 @@
+{
+  "name": "akademi-bola-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Akademi Bola satu server publik: game https + wss same-origin + konektor TikTok @bikelifewithyou",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js", "sim": "node server.js --sim", "test": "node test-sim.js" },
+  "dependencies": { "tiktok-live-connector": "^2.0.0" }
+}
